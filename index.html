@@ -4275,14 +4275,43 @@ Javob: Inflyatsiya — iqtisodiyotda tovar va xizmatlar narxining umumiy darajas
       const el = document.getElementById(id);
       el.addEventListener("click", (e) => { if (e.target === el) el.classList.remove("open"); });
     });
+    // Boot + Invite-Only Guard
+    const WORKER_URL = "https://tayyorlanishi-guard.jumabaevdilshad46.workers.dev";
 
-    // Boot
+    function showAccessLocked(msg) {
+      document.body.innerHTML = `
+        <div style="min-height:100dvh;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:24px;text-align:center;background:#0c0f1d;color:#f4f6ff;font-family:system-ui,sans-serif">
+          <div style="font-size:48px;margin-bottom:12px">🔒</div>
+          <h2 style="margin:0 0 8px;font-size:20px">Kirish yopiq</h2>
+          <p style="margin:0;color:#939bc2;font-size:14px;max-width:300px;line-height:1.5">${msg}</p>
+        </div>`;
+    }
+
     (async () => {
+      try {
+        const initData = tg && tg.initData ? tg.initData : "";
+        if (!initData) {
+          showAccessLocked("Bu ilovani faqat Telegram ichida @Tayyorlanishi_bot orqali ochish mumkin.");
+          return;
+        }
+        const res = await fetch(`${WORKER_URL}/verify`, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ initData }),
+        });
+        const data = await res.json();
+        if (!data.ok) {
+          showAccessLocked("Sizda kirish ruxsati yo'q. Admindan shaxsiy taklif havolasi oling.");
+          return;
+        }
+      } catch {
+        showAccessLocked("Server bilan aloqa o'rnatilmadi. Birozdan so'ng qayta urinib ko'ring.");
+        return;
+      }
+
       await loadStorage();
       applyTheme();
       applyI18n();
       renderAll();
     })();
-  </script>
-</body>
-</html>
+
